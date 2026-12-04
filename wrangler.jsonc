@@ -30,8 +30,8 @@
     },
 
     "vars": {
-      "ACCESS_TEAM_DOMAIN": "",
-      "ACCESS_AUD": ""
+      "ACCESS_TEAM_DOMAIN": "winter-fog-df76.cloudflareaccess.com",
+      "ACCESS_AUD": "8d2c113fb316ede4e6a5790d0861589296d0bee482e8ec2da48e264d5b99ad5c"
     },
 
     "observability": {
