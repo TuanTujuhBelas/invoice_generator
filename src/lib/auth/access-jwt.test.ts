@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { verifyAccessJwt, type AccessJwtPayload } from './access-jwt'
+import { toAccessIdentity, verifyAccessJwt, type AccessJwtPayload } from './access-jwt'
 
 const TEAM_DOMAIN = 'test-team.cloudflareaccess.com'
 const AUDIENCE = 'aud-tag-123'
@@ -107,5 +107,25 @@ describe('verifyAccessJwt', () => {
   it('rejects malformed tokens', async () => {
     expect(await verifyAccessJwt('not-a-jwt', config)).toBeNull()
     expect(await verifyAccessJwt('a.b.c', config)).toBeNull()
+  })
+})
+
+describe('toAccessIdentity', () => {
+  const base = { aud: AUDIENCE, iss: `https://${TEAM_DOMAIN}`, exp: 0 }
+
+  it('treats a token with an email as a user', () => {
+    expect(toAccessIdentity({ ...base, email: 'owner@example.com' }, 'svc.access')).toEqual({
+      kind: 'user',
+      email: 'owner@example.com',
+    })
+  })
+
+  it('accepts only the configured service token', () => {
+    expect(toAccessIdentity({ ...base, common_name: 'svc.access' }, 'svc.access')).toEqual({
+      kind: 'service',
+      clientId: 'svc.access',
+    })
+    expect(toAccessIdentity({ ...base, common_name: 'other.access' }, 'svc.access')).toBeNull()
+    expect(toAccessIdentity({ ...base, common_name: 'svc.access' }, undefined)).toBeNull()
   })
 })

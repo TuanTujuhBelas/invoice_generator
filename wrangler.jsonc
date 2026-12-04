@@ -31,7 +31,10 @@
 
     "vars": {
       "ACCESS_TEAM_DOMAIN": "winter-fog-df76.cloudflareaccess.com",
-      "ACCESS_AUD": "8d2c113fb316ede4e6a5790d0861589296d0bee482e8ec2da48e264d5b99ad5c"
+      "ACCESS_AUD": "8d2c113fb316ede4e6a5790d0861589296d0bee482e8ec2da48e264d5b99ad5c",
+      // Access service token used by Browser Rendering to open the print page.
+      // Its secret is ACCESS_SERVICE_CLIENT_SECRET (wrangler secret / .dev.vars).
+      "ACCESS_SERVICE_CLIENT_ID": "fa850803426abec6d116d1322b68d3c1.access"
     },
 
     "observability": {

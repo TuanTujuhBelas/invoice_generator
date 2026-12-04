@@ -11,6 +11,24 @@ export type AccessJwtPayload = {
   exp: number
   nbf?: number
   email?: string
+  /** Present on service-token tokens: the token's Client ID. */
+  common_name?: string
+}
+
+export type AccessIdentity =
+  | { kind: 'user'; email: string }
+  | { kind: 'service'; clientId: string }
+
+/** Maps a verified payload to who is calling. A service token counts only if it is the configured one. */
+export function toAccessIdentity(
+  payload: AccessJwtPayload,
+  serviceClientId: string | undefined,
+): AccessIdentity | null {
+  if (payload.email) return { kind: 'user', email: payload.email }
+  if (serviceClientId && payload.common_name === serviceClientId) {
+    return { kind: 'service', clientId: payload.common_name }
+  }
+  return null
 }
 
 export type AccessConfig = {

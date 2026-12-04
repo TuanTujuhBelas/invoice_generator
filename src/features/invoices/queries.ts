@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, or, sql } from 'drizzle-orm'
-import { requireUser } from '@/lib/auth/current-user'
+import { requirePrintAccess, requireUser } from '@/lib/auth/current-user'
 import { ORG_ID } from '@/lib/config'
 import { getDb } from '@/lib/db'
 import { contacts, invoiceItems, invoices, type Contact, type Invoice } from '@/lib/db/schema'
@@ -48,6 +48,25 @@ export async function listInvoices(): Promise<InvoiceListItem[]> {
 
 export async function getInvoiceEditor(id: string): Promise<InvoiceEditorData | null> {
   await requireUser()
+  return loadInvoice(id)
+}
+
+export type InvoicePrintData = {
+  id: string
+  number: string | null
+  draft: InvoiceDraftInput
+  contacts: InvoiceContact[]
+}
+
+/** For the print page only: also callable by the Browser Rendering service token. */
+export async function getInvoiceForPrint(id: string): Promise<InvoicePrintData | null> {
+  await requirePrintAccess()
+  const invoice = await loadInvoice(id)
+  return invoice && { id: invoice.id, number: invoice.number, draft: invoice.draft, contacts: invoice.contacts }
+}
+
+/** No auth check: callers above authorize first. */
+async function loadInvoice(id: string): Promise<(InvoiceEditorData & { number: string | null }) | null> {
   const db = await getDb()
 
   // Archived contacts stay selectable when the draft already references them.
@@ -84,6 +103,7 @@ export async function getInvoiceEditor(id: string): Promise<InvoiceEditorData | 
 
   return {
     id: invoice.id,
+    number: invoice.number,
     status: invoice.status,
     version: invoice.version,
     contacts: contactRows,

@@ -10,6 +10,7 @@ import { calculateInvoice, type InvoiceCalcResult } from '@/lib/calc/invoice'
 import { formatGrouped, formatRupiah, parseRupiah } from '@/lib/format/number'
 import type { InvoiceDraftInput } from '@/lib/validation/invoice'
 import { deleteDraft } from '../actions'
+import { toDocumentData } from '../document-data'
 import {
   DPP_PRESETS,
   EMPTY_ITEM,
@@ -20,7 +21,7 @@ import {
 import { useAutosave } from '../hooks/use-autosave'
 import type { InvoiceContact } from '../queries'
 import { AutosaveStatus } from './autosave-status'
-import { InvoiceDocument, type InvoiceDocumentData } from './invoice-document'
+import { InvoiceDocument } from './invoice-document'
 import { InvoicePreview } from './invoice-preview'
 import { LineItemsEditor } from './line-items-editor'
 
@@ -69,23 +70,8 @@ export function InvoiceEditor({ invoiceId, version, draft, contacts }: InvoiceEd
   const status = useAutosave(invoiceId, version, isValid ? input : null)
 
   const totals = useMemo(() => safeTotals(input), [input])
-  const documentData = useMemo<InvoiceDocumentData>(
-    () => ({
-      number: null,
-      issueDate: input.issueDate,
-      dueDate: input.dueDate,
-      sender: contacts.find((contact) => contact.id === input.senderId) ?? null,
-      client: contacts.find((contact) => contact.id === input.clientId) ?? null,
-      items: input.items,
-      totals,
-      discountType: input.discountType,
-      discountValue: input.discountValue,
-      taxRateBp: input.taxRateBp,
-      dppNum: input.dppNum,
-      dppDen: input.dppDen,
-      shippingAmount: input.shippingAmount,
-      notes: input.notes,
-    }),
+  const documentData = useMemo(
+    () => toDocumentData(input, totals, contacts, null),
     [input, totals, contacts],
   )
 
