@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Suspense } from 'react'
 
 type NavItem = {
   href: string
@@ -28,12 +29,13 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/settings', label: 'Lainnya', icon: Settings, mobile: true },
 ]
 
-function isActive(pathname: string, href: string): boolean {
+function isActive(pathname: string | null, href: string): boolean {
+  if (pathname === null) return false
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export function SidebarNav() {
-  const pathname = usePathname()
+/** `pathname` is null in the prerendered fallback, before the URL is known (Cache Components). */
+function SidebarLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
@@ -58,8 +60,7 @@ export function SidebarNav() {
   )
 }
 
-export function BottomNav() {
-  const pathname = usePathname()
+function BottomLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Navigasi utama"
@@ -82,5 +83,31 @@ export function BottomNav() {
         )
       })}
     </nav>
+  )
+}
+
+function ActiveSidebarLinks() {
+  return <SidebarLinks pathname={usePathname()} />
+}
+
+function ActiveBottomLinks() {
+  return <BottomLinks pathname={usePathname()} />
+}
+
+// usePathname suspends on routes with unknown dynamic params (e.g. /contacts/[id]/edit),
+// so each nav needs its own Suspense boundary or the build fails to prerender.
+export function SidebarNav() {
+  return (
+    <Suspense fallback={<SidebarLinks pathname={null} />}>
+      <ActiveSidebarLinks />
+    </Suspense>
+  )
+}
+
+export function BottomNav() {
+  return (
+    <Suspense fallback={<BottomLinks pathname={null} />}>
+      <ActiveBottomLinks />
+    </Suspense>
   )
 }
