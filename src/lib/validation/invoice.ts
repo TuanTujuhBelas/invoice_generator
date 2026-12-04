@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DISCOUNT_TYPES } from '@/lib/db/schema'
 
 const MoneySchema = z.number().int().nonnegative()
 
@@ -13,7 +14,7 @@ export type InvoiceItemInput = z.infer<typeof InvoiceItemSchema>
 
 export const InvoiceTotalsInputSchema = z
   .object({
-    discountType: z.enum(['none', 'percent', 'fixed']),
+    discountType: z.enum(DISCOUNT_TYPES),
     discountValue: MoneySchema,
     taxRateBp: z.number().int().min(0).max(10000),
     dppNum: z.number().int().positive(),

@@ -7,6 +7,13 @@ const SENSITIVE_KEY_PATTERN =
 const MAX_DEPTH = 5
 const MAX_STRING_LENGTH = 1000
 
+/** `owner@example.com` -> `o***@example.com`. Non-email actors ('system', 'cron') pass through. */
+export function maskEmail(value: string): string {
+  const at = value.indexOf('@')
+  if (at < 1) return value
+  return `${value[0]}***${value.slice(at)}`
+}
+
 export function redact(value: unknown, depth = 0): unknown {
   if (depth > MAX_DEPTH) return REDACTED
   if (typeof value === 'string') return value.slice(0, MAX_STRING_LENGTH)

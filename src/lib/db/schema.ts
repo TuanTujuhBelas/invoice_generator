@@ -179,18 +179,22 @@ export const invoiceItems = sqliteTable(
   ],
 )
 
-export const invoiceFiles = sqliteTable('invoice_files', {
-  id: text().primaryKey(),
-  invoiceId: text()
-    .notNull()
-    .references(() => invoices.id),
-  kind: text().notNull().default('pdf'),
-  r2Key: text().notNull(),
-  sha256: text().notNull(),
-  sizeBytes: integer().notNull(),
-  renderMs: integer(),
-  createdAt: text().notNull(),
-})
+export const invoiceFiles = sqliteTable(
+  'invoice_files',
+  {
+    id: text().primaryKey(),
+    invoiceId: text()
+      .notNull()
+      .references(() => invoices.id),
+    kind: text().notNull().default('pdf'),
+    r2Key: text().notNull(),
+    sha256: text().notNull(),
+    sizeBytes: integer().notNull(),
+    renderMs: integer(),
+    createdAt: text().notNull(),
+  },
+  (t) => [index('idx_invoice_files_invoice').on(t.invoiceId, t.createdAt)],
+)
 
 export const payments = sqliteTable(
   'payments',
@@ -205,7 +209,10 @@ export const payments = sqliteTable(
     note: text(),
     createdAt: text().notNull(),
   },
-  (t) => [check('payments_amount_check', sql`${t.amount} > 0`)],
+  (t) => [
+    check('payments_amount_check', sql`${t.amount} > 0`),
+    index('idx_payments_invoice').on(t.invoiceId, t.paidAt),
+  ],
 )
 
 export const emailDeliveries = sqliteTable(
@@ -226,6 +233,7 @@ export const emailDeliveries = sqliteTable(
       'email_deliveries_status_check',
       sql`${t.status} IN (${inList(EMAIL_DELIVERY_STATUSES)})`,
     ),
+    index('idx_email_deliveries_invoice').on(t.invoiceId, t.createdAt),
   ],
 )
 
@@ -255,6 +263,7 @@ export const activityLogs = sqliteTable(
     index('idx_logs_entity').on(t.entityType, t.entityId, t.ts),
     index('idx_logs_level_ts').on(t.level, t.ts),
     index('idx_logs_correlation').on(t.correlationId),
+    index('idx_logs_org_ts').on(t.orgId, t.ts),
   ],
 )
 

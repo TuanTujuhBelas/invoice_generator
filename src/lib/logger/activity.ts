@@ -2,7 +2,7 @@ import { activityLogs, type LOG_LEVELS, type LOG_STATUSES, type NewActivityLog }
 import { toErrorCode, toSafeMessage, toStack } from '@/lib/errors'
 import { uuidv7 } from '@/lib/id'
 import type { RequestContext } from './context'
-import { redact } from './redact'
+import { maskEmail, redact } from './redact'
 
 export type LogEntityType = 'invoice' | 'template' | 'contact' | 'export' | 'system'
 
@@ -39,7 +39,7 @@ export async function logActivity(ctx: RequestContext, input: LogInput): Promise
     metadata: input.metadata ? JSON.stringify(redact(input.metadata)) : null,
   }
 
-  console.log(JSON.stringify({ ...row, stack: toStack(input.error) }))
+  console.log(JSON.stringify({ ...row, actor: maskEmail(row.actor), stack: toStack(input.error) }))
 
   try {
     await ctx.db.insert(activityLogs).values(row)
@@ -51,6 +51,7 @@ export async function logActivity(ctx: RequestContext, input: LogInput): Promise
   }
 }
 
+/** Writes one log row with the outcome, so a mutation costs one extra D1 write instead of two. */
 export async function traced<T>(
   ctx: RequestContext,
   event: string,
@@ -58,7 +59,6 @@ export async function traced<T>(
   fn: () => Promise<T>,
 ): Promise<T> {
   const startedAt = Date.now()
-  await logActivity(ctx, { event, ...entity, status: 'started' })
   try {
     const value = await fn()
     await logActivity(ctx, {

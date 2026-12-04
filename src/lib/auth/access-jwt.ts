@@ -22,8 +22,10 @@ export type AccessConfig = {
 
 const CERTS_TTL_MS = 60 * 60 * 1000
 const CLOCK_SKEW_SECONDS = 60
+const FORCED_REFRESH_INTERVAL_MS = 60 * 1000
 
 let certsCache: { teamDomain: string; keys: AccessJwk[]; fetchedAt: number } | null = null
+let lastForcedRefreshAt = 0
 
 function base64UrlToBytes(segment: string): Uint8Array<ArrayBuffer> {
   const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
@@ -56,6 +58,16 @@ async function getSigningKeys(teamDomain: string, forceRefresh: boolean): Promis
   return keys
 }
 
+/** Unknown `kid` triggers at most one forced refetch per interval, so forged tokens cannot hammer the certs endpoint. */
+async function findSigningKey(teamDomain: string, kid: string): Promise<AccessJwk | undefined> {
+  const cachedKey = (await getSigningKeys(teamDomain, false)).find((key) => key.kid === kid)
+  if (cachedKey) return cachedKey
+
+  if (Date.now() - lastForcedRefreshAt < FORCED_REFRESH_INTERVAL_MS) return undefined
+  lastForcedRefreshAt = Date.now()
+  return (await getSigningKeys(teamDomain, true)).find((key) => key.kid === kid)
+}
+
 /** Returns the verified payload, or null when the token is invalid for any reason. */
 export async function verifyAccessJwt(
   token: string,
@@ -75,25 +87,29 @@ export async function verifyAccessJwt(
   }
   if (header.alg !== 'RS256') return null
 
-  let jwk = (await getSigningKeys(config.teamDomain, false)).find((key) => key.kid === header.kid)
-  if (!jwk) {
-    jwk = (await getSigningKeys(config.teamDomain, true)).find((key) => key.kid === header.kid)
-  }
-  if (!jwk) return null
+  let isValidSignature: boolean
+  try {
+    const jwk = await findSigningKey(config.teamDomain, header.kid)
+    if (!jwk) return null
 
-  const key = await crypto.subtle.importKey(
-    'jwk',
-    jwk,
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['verify'],
-  )
-  const isValidSignature = await crypto.subtle.verify(
-    'RSASSA-PKCS1-v1_5',
-    key,
-    base64UrlToBytes(signatureSegment),
-    new TextEncoder().encode(`${headerSegment}.${payloadSegment}`),
-  )
+    const key = await crypto.subtle.importKey(
+      'jwk',
+      jwk,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['verify'],
+    )
+    isValidSignature = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      key,
+      base64UrlToBytes(signatureSegment),
+      new TextEncoder().encode(`${headerSegment}.${payloadSegment}`),
+    )
+  } catch {
+    // Certs endpoint down or a malformed key: treat as unauthenticated (401), not a 500.
+    console.error(JSON.stringify({ event: 'auth.verify_failed' }))
+    return null
+  }
   if (!isValidSignature) return null
 
   const now = Math.floor(Date.now() / 1000)

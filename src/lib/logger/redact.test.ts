@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { uuidv7 } from '../id'
-import { REDACTED, redact } from './redact'
+import { REDACTED, maskEmail, redact } from './redact'
 
 describe('redact', () => {
   it('masks sensitive keys at any depth', () => {
@@ -33,5 +33,15 @@ describe('uuidv7', () => {
     const later = uuidv7(1_700_000_000_001)
     expect(earlier).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
     expect(earlier < later).toBe(true)
+  })
+})
+
+describe('maskEmail', () => {
+  it('keeps only the first character of the local part', () => {
+    expect(maskEmail('owner@example.com')).toBe('o***@example.com')
+  })
+
+  it('passes through actors that are not emails', () => {
+    expect(maskEmail('system')).toBe('system')
   })
 })

@@ -90,6 +90,20 @@ describe('verifyAccessJwt', () => {
     expect(await verifyAccessJwt(token, config)).toBeNull()
   })
 
+  it('does not refetch certs again for repeated unknown key ids within the interval', async () => {
+    await verifyAccessJwt(await signToken(validPayload()), config)
+    vi.mocked(fetch).mockClear()
+    expect(await verifyAccessJwt(await signToken(validPayload(), 'forged-kid'), config)).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('returns null instead of throwing when the certs endpoint fails', async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('network down'))
+    const token = await signToken(validPayload())
+    const otherTeam = { teamDomain: 'down-team.cloudflareaccess.com', audience: AUDIENCE }
+    expect(await verifyAccessJwt(token, otherTeam)).toBeNull()
+  })
+
   it('rejects malformed tokens', async () => {
     expect(await verifyAccessJwt('not-a-jwt', config)).toBeNull()
     expect(await verifyAccessJwt('a.b.c', config)).toBeNull()

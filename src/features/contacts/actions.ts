@@ -116,10 +116,14 @@ export async function setContactArchived(id: string, archived: boolean): Promise
     isArchived ? 'contact.archived' : 'contact.restored',
     { entityType: 'contact', entityId: contactId },
     async () => {
-      await ctx.db
+      const updated = await ctx.db
         .update(contacts)
         .set({ isArchived, updatedAt: new Date().toISOString() })
         .where(and(eq(contacts.id, contactId), eq(contacts.orgId, ctx.orgId)))
+        .returning({ id: contacts.id })
+      if (updated.length === 0) {
+        throw new AppError('CONTACT_NOT_FOUND', 'Kontak tidak ditemukan.')
+      }
     },
   )
 
