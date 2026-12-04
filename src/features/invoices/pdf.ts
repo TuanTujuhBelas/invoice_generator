@@ -10,7 +10,21 @@ import type { RequestContext } from '@/lib/logger/context'
 
 const RENDER_TIMEOUT_MS = 30_000
 
+const MAX_RETRIES = 2
+const MAX_RETRY_DELAY_MS = 10_000
+
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const isRetryable = (status: number) => status === 429 || status >= 500
+
+/** Honors Retry-After (seconds) when present, otherwise backs off 2s then 5s; capped at 10s. */
+export function retryDelayMs(retryAfter: string | null, attempt: number): number {
+  const seconds = retryAfter === null ? Number.NaN : Number(retryAfter)
+  const delay = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : [2000, 5000][attempt] ?? 5000
+  return Math.min(delay, MAX_RETRY_DELAY_MS)
+}
 
 export type PdfRenderResult =
   | { ok: true; bytes: ArrayBuffer; durationMs: number }
@@ -37,18 +51,27 @@ export async function renderInvoicePdf(invoiceId: string, origin: string): Promi
     return { ok: false, code: 'PDF_NOT_CONFIGURED', detail: 'service token missing', durationMs: 0 }
   }
 
-  const rendered = await env.BROWSER.quickAction('pdf', {
-    url: `${origin}/invoices/${invoiceId}/print`,
-    setExtraHTTPHeaders: {
-      'CF-Access-Client-Id': clientId,
-      'CF-Access-Client-Secret': clientSecret,
-    },
-    allowRequestPattern: [`^${escapeRegex(origin)}/`],
-    gotoOptions: { waitUntil: 'networkidle0', timeout: RENDER_TIMEOUT_MS },
-    waitForSelector: { selector: '[data-invoice-ready]', timeout: RENDER_TIMEOUT_MS },
-    cacheTTL: 0,
-    pdfOptions: { format: 'a4', printBackground: true, preferCSSPageSize: true },
-  })
+  const render = () =>
+    env.BROWSER.quickAction('pdf', {
+      url: `${origin}/invoices/${invoiceId}/print`,
+      setExtraHTTPHeaders: {
+        'CF-Access-Client-Id': clientId,
+        'CF-Access-Client-Secret': clientSecret,
+      },
+      allowRequestPattern: [`^${escapeRegex(origin)}/`],
+      gotoOptions: { waitUntil: 'networkidle0', timeout: RENDER_TIMEOUT_MS },
+      waitForSelector: { selector: '[data-invoice-ready]', timeout: RENDER_TIMEOUT_MS },
+      cacheTTL: 0,
+      pdfOptions: { format: 'a4', printBackground: true, preferCSSPageSize: true },
+    })
+
+  // Blueprint 7.2: retry 2x. Rate limits (429) and browser errors (5xx) are usually transient.
+  let rendered = await render()
+  for (let attempt = 0; attempt < MAX_RETRIES && isRetryable(rendered.status); attempt++) {
+    await rendered.body?.cancel()
+    await sleep(retryDelayMs(rendered.headers.get('retry-after'), attempt))
+    rendered = await render()
+  }
   const durationMs = Date.now() - startedAt
 
   if (!rendered.ok || rendered.headers.get('content-type') !== 'application/pdf') {
