@@ -117,6 +117,7 @@ export const invoices = sqliteTable(
     currency: text().notNull().default('IDR'),
     templateVersionId: text().references(() => templateVersions.id),
     clientId: text().references(() => contacts.id),
+    senderId: text().references(() => contacts.id),
     senderSnapshot: text(),
     clientSnapshot: text(),
     discountType: text({ enum: DISCOUNT_TYPES }).notNull().default('none'),

@@ -1,0 +1,1 @@
+ALTER TABLE `invoices` ADD `sender_id` text REFERENCES contacts(id);

@@ -6,6 +6,7 @@ export const DEFAULT_TAX_RATE_BP = 1200
 export const DEFAULT_DPP_NUM = 11
 export const DEFAULT_DPP_DEN = 12
 export const BUSINESS_TIME_ZONE = 'Asia/Makassar'
+export const MAX_INVOICE_ITEMS = 100
 
 /** Actor used by `next dev`, where Cloudflare Access is not in front of the app. */
 export const DEV_USER_EMAIL = 'dev@localhost'

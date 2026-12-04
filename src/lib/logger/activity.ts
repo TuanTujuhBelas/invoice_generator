@@ -18,6 +18,8 @@ export type LogInput = LogEntity & {
   durationMs?: number
   error?: unknown
   metadata?: Record<string, unknown>
+  /** false: stdout only (Workers Logs), no D1 row. For high-frequency events such as autosave. */
+  persist?: boolean
 }
 
 export async function logActivity(ctx: RequestContext, input: LogInput): Promise<void> {
@@ -40,6 +42,8 @@ export async function logActivity(ctx: RequestContext, input: LogInput): Promise
   }
 
   console.log(JSON.stringify({ ...row, actor: maskEmail(row.actor), stack: toStack(input.error) }))
+
+  if (input.persist === false) return
 
   try {
     await ctx.db.insert(activityLogs).values(row)

@@ -15,6 +15,13 @@
       "when": 1796397785447,
       "tag": "0001_add_lookup_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796404596100,
+      "tag": "0002_add_invoice_sender",
+      "breakpoints": true
     }
   ]
 }
