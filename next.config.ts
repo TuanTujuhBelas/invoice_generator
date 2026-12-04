@@ -6,8 +6,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents/partialPrefetching stay off: Next 16.4 schedules Cache Components
+  // renders with Node timer internals that workerd lacks, so pages hang (Error 1101).
   turbopack: {
     rules: {
       "*.css": {
