@@ -131,10 +131,14 @@ export async function saveDraft(
     const deleteItems = ctx.db
       .delete(invoiceItems)
       .where(and(eq(invoiceItems.invoiceId, invoiceId.data), isExpectedDraft))
+    // INSERT ... SELECT ... WHERE guard. Columns follow the invoice_items table order.
+    // (db.run(sql) is not batchable on the D1 driver: it fails with "reading 'bind'".)
     const insertItems = input.items.map((item, index) =>
-      ctx.db.run(
-        sql`INSERT INTO invoice_items (id, invoice_id, sort_order, description, unit, qty_milli, unit_price, line_total) SELECT ${uuidv7()}, ${invoiceId.data}, ${index}, ${item.description}, ${item.unit}, ${item.qtyMilli}, ${item.unitPrice}, ${totals.lineTotals[index]} WHERE ${isExpectedDraft}`,
-      ),
+      ctx.db
+        .insert(invoiceItems)
+        .select(
+          sql`SELECT ${uuidv7()}, ${invoiceId.data}, ${index}, ${item.description}, ${item.unit}, ${item.qtyMilli}, ${item.unitPrice}, ${totals.lineTotals[index]} WHERE ${isExpectedDraft}`,
+        ),
     )
     const updateInvoice = ctx.db
       .update(invoices)
