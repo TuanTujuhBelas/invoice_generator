@@ -2,29 +2,11 @@ import { FilePlus2, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import type { Invoice } from '@/lib/db/schema'
 import { formatBusinessDate } from '@/lib/format/date'
 import { formatRupiah } from '@/lib/format/number'
 import { createDraft } from '../actions'
 import type { InvoiceListItem } from '../queries'
-
-const STATUS_LABELS: Record<Invoice['status'], string> = {
-  draft: 'Draft',
-  issued: 'Terbit',
-  sent: 'Terkirim',
-  partially_paid: 'Dibayar sebagian',
-  paid: 'Lunas',
-  void: 'Batal',
-}
-
-const STATUS_CLASS: Record<Invoice['status'], string> = {
-  draft: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  issued: 'bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
-  sent: 'bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
-  partially_paid: 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
-  paid: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-  void: 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300',
-}
+import { StatusBadge } from './status-badge'
 
 export function CreateDraftButton({ variant }: { variant?: 'primary' | 'secondary' }) {
   return (
@@ -57,19 +39,15 @@ export function InvoiceList({ items }: { items: InvoiceListItem[] }) {
           <li key={invoice.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-center gap-2">
-                {invoice.status === 'draft' ? (
-                  <Link
-                    href={`/invoices/${invoice.id}/edit`}
-                    className="truncate font-medium text-zinc-900 hover:underline dark:text-zinc-100"
-                  >
-                    {title}
-                  </Link>
-                ) : (
-                  <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">{title}</span>
-                )}
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS_CLASS[invoice.status]}`}>
-                  {STATUS_LABELS[invoice.status]}
-                </span>
+                <Link
+                  href={
+                    invoice.status === 'draft' ? `/invoices/${invoice.id}/edit` : `/invoices/${invoice.id}`
+                  }
+                  className="truncate font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+                >
+                  {title}
+                </Link>
+                <StatusBadge status={invoice.status} />
               </div>
               <p className="truncate text-sm text-zinc-500">
                 {invoice.clientName ?? 'Klien belum dipilih'}

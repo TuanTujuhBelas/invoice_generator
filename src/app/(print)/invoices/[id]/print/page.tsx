@@ -20,7 +20,7 @@ export default async function PrintInvoicePage({ params }: PageProps<'/invoices/
   const data = toDocumentData(
     invoice.draft,
     calculateInvoice(invoice.draft),
-    invoice.contacts,
+    invoice.parties,
     invoice.number,
   )
 

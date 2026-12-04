@@ -23,6 +23,7 @@ import type { InvoiceContact } from '../queries'
 import { AutosaveStatus } from './autosave-status'
 import { InvoiceDocument } from './invoice-document'
 import { InvoicePreview } from './invoice-preview'
+import { IssueInvoiceButton } from './issue-invoice-button'
 import { LineItemsEditor } from './line-items-editor'
 
 type MoneyField = 'shippingAmount' | 'discountValue' | `items.${number}.unitPrice`
@@ -67,7 +68,7 @@ export function InvoiceEditor({ invoiceId, version, draft, contacts }: InvoiceEd
   const deferredValues = useDeferredValue(values)
   const { input, errors } = useMemo(() => toDraftInput(deferredValues), [deferredValues])
   const isValid = Object.keys(errors).length === 0
-  const status = useAutosave(invoiceId, version, isValid ? input : null)
+  const autosave = useAutosave(invoiceId, version, isValid ? input : null)
 
   const totals = useMemo(() => safeTotals(input), [input])
   const documentData = useMemo(
@@ -88,18 +89,25 @@ export function InvoiceEditor({ invoiceId, version, draft, contacts }: InvoiceEd
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AutosaveStatus status={status} />
-        <form
-          action={deleteDraft.bind(null, invoiceId)}
-          onSubmit={(event) => {
-            if (!window.confirm('Hapus draft ini?')) event.preventDefault()
-          }}
-        >
-          <Button type="submit" variant="danger">
-            <Trash2 className="size-4" aria-hidden />
-            Hapus draft
-          </Button>
-        </form>
+        <AutosaveStatus status={autosave.status} />
+        <div className="flex flex-wrap items-start gap-2">
+          <form
+            action={deleteDraft.bind(null, invoiceId)}
+            onSubmit={(event) => {
+              if (!window.confirm('Hapus draft ini?')) event.preventDefault()
+            }}
+          >
+            <Button type="submit" variant="danger">
+              <Trash2 className="size-4" aria-hidden />
+              Hapus draft
+            </Button>
+          </form>
+          <IssueInvoiceButton
+            invoiceId={invoiceId}
+            version={autosave.version}
+            canIssue={autosave.status === 'saved'}
+          />
+        </div>
       </div>
 
       <div role="tablist" aria-label="Tampilan" className="grid grid-cols-2 gap-1 lg:hidden">

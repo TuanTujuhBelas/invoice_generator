@@ -1,20 +1,10 @@
-// Runs the real saveDraft action against a real (in-memory, miniflare) D1 database with the
-// real migrations and the same Drizzle D1 driver used in production.
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getPlatformProxy } from 'wrangler'
-import { createDb } from '@/lib/db/client'
+// Runs the real saveDraft action against a real in-memory D1 (see ./d1.ts).
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InvoiceDraftInput } from '@/lib/validation/invoice'
+import { CLIENT, createTestDatabase, INVOICE, ORG, SENDER } from './d1'
 
-const ORG = '01a1cbca-9956-7636-a194-ce8248b23f7e'
-const INVOICE = '01a1cbca-9956-7636-a194-000000000001'
-const CLIENT = '01a1cbca-9956-7636-a194-000000000002'
-const SENDER = '01a1cbca-9956-7636-a194-000000000003'
-
-const proxy = await getPlatformProxy<CloudflareEnv>({ persist: false, remoteBindings: false })
-const d1 = proxy.env.DB
-const db = createDb(d1)
+const testDb = await createTestDatabase()
+const { d1, db, run } = testDb
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
@@ -61,33 +51,8 @@ const itemDescriptions = async () => {
 const invoiceRow = () =>
   d1.prepare('SELECT version, grand_total, client_id FROM invoices WHERE id = ?').bind(INVOICE).first()
 
-const run = (statement: string) => d1.prepare(statement).run()
-
-beforeAll(async () => {
-  const dir = join(process.cwd(), 'migrations')
-  for (const file of readdirSync(dir).filter((name) => name.endsWith('.sql')).sort()) {
-    for (const statement of readFileSync(join(dir, file), 'utf8').split('--> statement-breakpoint')) {
-      if (statement.trim()) await run(statement)
-    }
-  }
-})
-
-afterAll(() => proxy.dispose())
-
-beforeEach(async () => {
-  const now = '2026-12-05T00:00:00.000Z'
-  for (const table of ['activity_logs', 'invoice_items', 'invoices', 'contacts', 'organizations']) {
-    await run(`DELETE FROM ${table}`)
-  }
-  await run(`INSERT INTO organizations (id, name, created_at) VALUES ('${ORG}', 'Org', '${now}')`)
-  await run(`INSERT INTO contacts (id, org_id, type, name, created_at, updated_at)
-    VALUES ('${CLIENT}', '${ORG}', 'client', 'Klien', '${now}', '${now}'),
-           ('${SENDER}', '${ORG}', 'sender', 'Pengirim', '${now}', '${now}')`)
-  await run(`INSERT INTO invoices (id, org_id, status, created_at, updated_at)
-    VALUES ('${INVOICE}', '${ORG}', 'draft', '${now}', '${now}')`)
-  await run(`INSERT INTO invoice_items (id, invoice_id, sort_order, description, qty_milli, unit_price, line_total)
-    VALUES ('item-0', '${INVOICE}', 0, 'Awal', 1000, 0, 0)`)
-})
+beforeEach(() => testDb.reset())
+afterAll(() => testDb.dispose())
 
 describe('saveDraft', () => {
   it('replaces items, stores server-computed totals, and bumps the version', async () => {

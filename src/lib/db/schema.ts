@@ -67,16 +67,22 @@ export const contacts = sqliteTable(
   ],
 )
 
-export const templates = sqliteTable('templates', {
-  id: text().primaryKey(),
-  orgId: text()
-    .notNull()
-    .references(() => organizations.id),
-  name: text().notNull(),
-  currentVersion: integer().notNull().default(1),
-  isArchived: integer({ mode: 'boolean' }).notNull().default(false),
-  createdAt: text().notNull(),
-})
+export const templates = sqliteTable(
+  'templates',
+  {
+    id: text().primaryKey(),
+    orgId: text()
+      .notNull()
+      .references(() => organizations.id),
+    name: text().notNull(),
+    /** Short uppercase code used as the invoice number prefix, e.g. `TMP` -> `TMP/INV/1226/0001`. */
+    code: text(),
+    currentVersion: integer().notNull().default(1),
+    isArchived: integer({ mode: 'boolean' }).notNull().default(false),
+    createdAt: text().notNull(),
+  },
+  (t) => [unique('templates_org_code_unique').on(t.orgId, t.code)],
+)
 
 export const templateVersions = sqliteTable(
   'template_versions',

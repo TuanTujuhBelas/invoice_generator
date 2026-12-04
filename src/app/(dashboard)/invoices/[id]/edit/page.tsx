@@ -13,8 +13,8 @@ async function EditInvoice({ params }: { params: PageProps<'/invoices/[id]/edit'
 
   const editor = await getInvoiceEditor(id)
   if (!editor) notFound()
-  // Issued invoices are immutable (blueprint 4.2 #3); the detail page arrives in week 3.
-  if (editor.status !== 'draft') redirect('/invoices')
+  // Issued invoices are immutable (blueprint 4.2 #3).
+  if (editor.status !== 'draft') redirect(`/invoices/${id}`)
 
   return (
     <InvoiceEditor

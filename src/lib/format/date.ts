@@ -23,3 +23,17 @@ export function businessToday(now: Date = new Date()): string {
 export function formatBusinessDate(isoDate: string): string {
   return LONG_DATE_FORMAT.format(new Date(`${isoDate}T00:00:00Z`))
 }
+
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat('id-ID', {
+  timeZone: BUSINESS_TIME_ZONE,
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** System timestamp (ISO UTC) shown in business time: `5 Des 2026, 14.30`. */
+export function formatDateTime(isoTimestamp: string): string {
+  return DATE_TIME_FORMAT.format(new Date(isoTimestamp))
+}

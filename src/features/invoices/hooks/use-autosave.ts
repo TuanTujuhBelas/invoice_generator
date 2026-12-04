@@ -25,10 +25,11 @@ export function useAutosave(
   invoiceId: string,
   initialVersion: number,
   input: InvoiceDraftInput | null,
-): AutosaveStatus {
+): { status: AutosaveStatus; version: number } {
   const key = input ? JSON.stringify(input) : null
   const [savedKey, setSavedKey] = useState(key)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
+  const [version, setVersion] = useState(initialVersion)
   const versionRef = useRef(initialVersion)
 
   const isBlocked = phase.kind === 'saving' || phase.kind === 'conflict'
@@ -46,6 +47,7 @@ export function useAutosave(
         )
         if (result.status === 'saved') {
           versionRef.current = result.version
+          setVersion(result.version)
           setSavedKey(key)
           setPhase({ kind: 'idle' })
         } else if (result.status === 'conflict') {
@@ -82,5 +84,5 @@ export function useAutosave(
     return () => window.removeEventListener('beforeunload', warn)
   }, [hasUnsavedChanges])
 
-  return status
+  return { status, version }
 }
