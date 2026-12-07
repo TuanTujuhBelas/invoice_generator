@@ -33,6 +33,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # PageProps / LayoutProps / RouteContext live in .next/types, which a fresh checkout does not have.
+      - name: Generate route types
+        run: npx next typegen
+
       - name: Type check
         run: npx tsc --noEmit
 
