@@ -127,6 +127,10 @@ npm run lint
 
 Unit test berada di samping kodenya (`src/**/*.test.ts`). Integration test di `tests/integration/` memakai D1 in-memory dari `getPlatformProxy` milik wrangler.
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) berjalan di setiap pull request dan push ke `master`: cek lockfile terhadap npm build Cloudflare, lint, type check, test, dan `next build`. CI tidak melakukan deploy.
+
 ## Deploy
 
 Deploy berjalan lewat Cloudflare Workers Builds:
